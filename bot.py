@@ -112,7 +112,7 @@ def http_json(url: str, api_key: str | None = None, payload: dict | None = None,
             if attempt + 1 >= attempts:
                 if payload is None:
                     raise type(exc)(
-                        f"GET failed after {attempts} attempts: {exc}"
+                        f"GET {url} failed after {attempts} attempts: {exc}"
                     ) from exc
                 raise
             time.sleep(2 * (attempt + 1))
