@@ -176,7 +176,9 @@ class Venue:
             "side": side,
             "type": "market",
             "qty": f"{qty:.6f}",
-            "time_in_force": "ioc",
+            # Venue rejects "ioc" (400 invalid_request, seen live
+            # 2026-12-23); market orders fill immediately under "day".
+            "time_in_force": "day",
         }
         for attempt in range(4):
             status, body, headers = http_json(f"{API_BASE}/v1/orders", self.api_key, payload)
