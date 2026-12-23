@@ -86,6 +86,7 @@ def now_utc() -> datetime:
 def http_json(url: str, api_key: str | None = None, payload: dict | None = None,
               timeout: int = 25) -> tuple[int, dict, dict]:
     headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
+    timeout = max(5, timeout)  # venue can be slow; never give up instantly
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     data = None
