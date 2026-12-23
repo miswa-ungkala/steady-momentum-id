@@ -108,8 +108,12 @@ def http_json(url: str, api_key: str | None = None, payload: dict | None = None,
             except json.JSONDecodeError:
                 body = {"error": raw[:300]}
             return exc.code, body, dict(exc.headers)
-        except (urllib.error.URLError, ConnectionError, TimeoutError):
+        except (urllib.error.URLError, ConnectionError, TimeoutError) as exc:
             if attempt + 1 >= attempts:
+                if payload is None:
+                    raise type(exc)(
+                        f"GET failed after {attempts} attempts: {exc}"
+                    ) from exc
                 raise
             time.sleep(2 * (attempt + 1))
 
