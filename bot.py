@@ -94,16 +94,24 @@ def http_json(url: str, api_key: str | None = None, payload: dict | None = None,
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=data, headers=headers,
                                  method="POST" if payload is not None else "GET")
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.status, json.loads(resp.read().decode("utf-8")), dict(resp.headers)
-    except urllib.error.HTTPError as exc:
-        raw = exc.read().decode("utf-8", errors="replace")
+    # Retry transient connection drops on reads only; order POSTs are
+    # never retried blindly (a dropped response may still have filled).
+    attempts = 3 if payload is None else 1
+    for attempt in range(attempts):
         try:
-            body = json.loads(raw)
-        except json.JSONDecodeError:
-            body = {"error": raw[:300]}
-        return exc.code, body, dict(exc.headers)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8")), dict(resp.headers)
+        except urllib.error.HTTPError as exc:
+            raw = exc.read().decode("utf-8", errors="replace")
+            try:
+                body = json.loads(raw)
+            except json.JSONDecodeError:
+                body = {"error": raw[:300]}
+            return exc.code, body, dict(exc.headers)
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            if attempt + 1 >= attempts:
+                raise
+            time.sleep(2 * (attempt + 1))
 
 
 class Venue:
